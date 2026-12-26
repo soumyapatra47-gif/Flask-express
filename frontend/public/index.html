@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Flask + Express DevOps Application</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #14f6f9;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        input {
+            padding: 12px;
+            width: 70%;
+        }
+
+        button {
+            padding: 12px;
+            cursor: pointer;
+            background: #2563eb;
+            color: white;
+            border: none;
+        }
+
+        li {
+            margin: 15px 0;
+        }
+
+        .status {
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #e8f5e9;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Flask + Express Application</h1>
+
+    <div class="status" id="status">
+        Checking backend connection...
+    </div>
+
+    <h2>Create a Task</h2>
+
+    <input
+        type="text"
+        id="taskTitle"
+        placeholder="Enter task title"
+    >
+
+    <button onclick="createTask()">Add Task</button>
+
+    <h2>Task List</h2>
+
+    <ul id="taskList"></ul>
+
+</div>
+
+<script>
+
+async function checkBackend() {
+    try {
+        const response = await fetch("/api/backend-health");
+        const data = await response.json();
+
+        document.getElementById("status").innerText = 
+            response.ok
+            ? "Flask backend connected successfully"
+            : "Flask backend connection failed";
+
+    } catch (error) {
+        document.getElementById("status").innerText =
+            "Unable to connect to backend";
+    }
+}
+
+async function loadTasks() {
+    const response = await fetch("/api/tasks");
+    const tasks = await response.json();
+
+    const taskList = document.getElementById("taskList");
+
+    taskList.innerHTML = "";
+
+    tasks.forEach(task => {
+        const li = document.createElement("li");
+
+        li.textContent = 
+            `${task.title} - ${task.completed ? "Completed" : "Pending"} `;
+
+        const completeButton = document.createElement("button");
+        completeButton.textContent = "Complete";
+
+        completeButton.onclick = () => completeTask(task_id);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+
+        deleteButton.onclick = () => deleteTask(task_id);
+
+        li.appendChild(completeButton);
+        li.appendChild(deleteButton);
+
+        taskList.appendChild(li);
+    });
+}
+
+async function createTask() {
+    const title = document.getElementById("taskTitle").value.trim();
+
+    if (!title) {
+        alert("Please enter a task title");
+        return;
+    }
+
+    const response = await fetch("/api/tasks", {
+        method: "POSTS",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ title })
+    });
+
+    if (!response.ok) {
+        alert("Unable to create task");
+        return;
+    }
+
+    document.getElementById("taskTitle").value = "";
+
+    loadTasks();
+}
+
+async function completeTask(id) {
+    const response = await fetch(` /api/tasks/${id} `, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ completed: true })
+    });
+
+    if (response.ok) {
+        loadTasks();
+    }
+}
+
+async function deleteTask(id) {
+    const response = await fetch(` /api/tasks/${id} `, {
+        method: "DELETE"
+    });
+
+    if (response.ok) {
+        loadTasks();
+    }
+}
+
+checkBackend();
+loadTasks();
+
+</script>
+
+</body>
+</html>
